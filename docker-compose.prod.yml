@@ -1,0 +1,44 @@
+version: "3.3"
+services:
+  find_vuz_backend:
+    build: ./backend
+    volumes:
+      - ./backend:/backend
+      - ./html_storage:/backend/html_storage
+      # - unicorn:/run/:rw
+    container_name: find_vuz_django
+    command: gunicorn core.wsgi --config gunicorn.prod.py
+    depends_on:
+      - find_vuz_db
+  find_vuz_db:
+    image: mariadb
+    restart: always
+    container_name: find_vuz_db
+    environment:
+      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
+      MARIADB_DATABASE: ${DB_NAME}
+    volumes:
+      - ./data/db:/var/lib/mysql
+  find_vuz_adminer:
+    image: adminer
+    restart: always
+    container_name: find_vuz_adminer
+  find_vuz_nginx:
+    image: nginx:latest
+    container_name: find_vuz_nginx
+    ports:
+      - 8092:8092
+    volumes:
+      - ./nginx/nginx-setup.prod.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./build/static:/var/www/frontend/static
+      - ./build:/var/www/frontend
+      - ./backend/staticfiles/admin:/var/www/frontend/admin
+      - ./backend/staticfiles/graphene_django/graphiql.js:/var/www/frontend/static/graphene_django/graphiql.js
+      - ./backend/media/images:/var/www/media/images
+      # certificate related files
+      # - /etc/letsencrypt/live/frostgem.ru/:/etc/letsencrypt/live/frostgem.ru/:rw
+      # - /etc/letsencrypt/:/etc/letsencrypt/
+    depends_on:
+      - find_vuz_backend
+volumes:
+  unicorn:
